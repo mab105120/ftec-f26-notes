@@ -2,29 +2,21 @@
 
 ## Why this topic, and why now
 
-The project this semester is a personal portfolio tracker. The user deposits cash, creates named portfolios (one per investment strategy, such as "Tech growth"), adds assets such as stocks, buys them inside a portfolio, and sees each portfolio's holdings and gain or loss. You have built it in layers: a command-line menu (the interface) calls one **service module** per business area (account, portfolios, assets, transactions, holdings, prices), where the business rules and calculations live; the services call a **storage layer**, which keeps the data in a MySQL database through SQLAlchemy. Broken rules raise custom exceptions, and the interface catches them and shows a message. Last week you added automated tests.
+The course project is a personal portfolio tracker. The user deposits cash, creates named portfolios (one per investment strategy, such as "Tech growth"), adds assets such as stocks, buys them inside a portfolio, and sees each portfolio's holdings and gain or loss. You have built it in layers: a command-line menu (the interface) calls one **service module** per business area (account, portfolios, assets, transactions, holdings, prices), where the business rules and calculations live; the services call a **storage layer**, which keeps the data in a MySQL database through SQLAlchemy. Broken rules raise custom exceptions, and the interface catches them and shows a message. Automated tests check that it all works.
 
 The tracker has two limits that no amount of internal tidying can fix.
 
-First, the only way to use it is to sit at the keyboard of the machine it runs on and pick options from a menu. Nobody else can use it, and no other program can use it either. Next semester you will build a web page in front of it, and that web page will need a way to ask the tracker to do things.
+First, the only way to use it is to sit at the keyboard of the machine it runs on and pick options from a menu. Nobody else can use it, and no other program can use it either. A web page in front of it would need a way to ask the tracker to do things.
 
 Second, its prices are fake. The user types in a "current price" by hand. Real prices live in someone else's system, run by a company whose business is market data, and the tracker has no way to ask them.
 
-Both problems have the same answer: **web services**, which are programs that offer their functionality to other programs over the internet. The next three sessions cover them:
-
-- **This session:** how programs talk over the web, and our tracker's first use of it: asking a market-data company for live prices.
-- **Next session:** turning the tracker itself into a web service, so other programs can use it.
-- **The session after:** testing a web service.
-
-A note on timing: the assignment due on November 22 still uses manually entered prices. Live prices belong to the next milestone, where the tracker becomes a web service.
+Both problems have the same answer: **web services**, which are programs that offer their functionality to other programs over the internet. This handout covers how programs talk over the web, and our tracker's first use of it: asking a market-data company for live prices. Later in the course, you will turn the tracker itself into a web service, so other programs can use it, and learn how to test a web service.
 
 The handout has three parts:
 
 - **Part A** explains how programs talk over the web: clients and servers, requests and responses, HTTP, JSON.
 - **Part B** makes our app a client: calling a real market-data service from Python.
 - **Part C** plugs live prices into the tracker without disturbing the rest of it.
-
-The code shown is the version built in class. Your own project will use different names and structure in places; the ideas carry over unchanged.
 
 ---
 
@@ -50,7 +42,7 @@ A web service works the same way:
 
 Two more parts of the restaurant matter for this course.
 
-Many restaurants take orders both at the tables and through a delivery app. Same kitchen, same recipes, two ways in. Our tracker is about to have the same arrangement: the command-line menu is the dining room, and the web service we build next session is the delivery app. If the business rules really live in the services and not in the interface, the kitchen won't need to change at all. That's the payoff of the separation of responsibilities you've practiced all semester.
+Many restaurants take orders both at the tables and through a delivery app. Same kitchen, same recipes, two ways in. Our tracker is about to have the same arrangement: the command-line menu is the dining room, and the web service we build later in the course is the delivery app. If the business rules really live in the services and not in the interface, the kitchen won't need to change at all. That's the payoff of separating responsibilities into layers.
 
 And the restaurant itself is a customer. It doesn't grow its own vegetables; it orders them from a supplier, using the supplier's order form, and gets a delivery back. Our tracker doesn't produce stock prices either. It has to order them from a market-data supplier. That's Part B.
 
@@ -60,7 +52,7 @@ The two roles in every exchange over the web have names. The **client** is the p
 
 The exchange always has the same shape, called the **request/response cycle**: the client sends one request, and the server sends back one response. The client always speaks first. A server never contacts a client out of the blue; it only answers.
 
-"Client" and "server" are roles, not kinds of computer. Your web browser is a client. The tracker will play both roles by the end of next session: a client when it asks the market-data service for a price, and a server when a web page asks it for a portfolio summary. A restaurant is both too: a server to its diners, a client of its supplier.
+"Client" and "server" are roles, not kinds of computer. Your web browser is a client. Once it becomes a web service, the tracker will play both roles: a client when it asks the market-data service for a price, and a server when a web page asks it for a portfolio summary. A restaurant is both too: a server to its diners, a client of its supplier.
 
 ## 3. The order ticket: an HTTP request
 
@@ -95,11 +87,11 @@ Read it in pieces:
 | Path | `/query` | Which part of that server's service |
 | Query string | `?function=GLOBAL_QUOTE&symbol=IBM&apikey=demo` | Extra details, as `name=value` pairs joined by `&` |
 
-A URL can also name a **port**, a number that picks one program among several on the same machine, as in `localhost:5000`. When it's left out, the standard one for the scheme is used. You'll see ports next session.
+A URL can also name a **port**, a number that picks one program among several on the same machine, as in `localhost:5000`. When it's left out, the standard one for the scheme is used. You'll see ports in use when the tracker becomes a web service.
 
 **Headers** are labels on the ticket: information about the request rather than the request itself. `Content-Type: application/json` says "the body is JSON." `Accept` says what format you'd like back. Most of the time your tools fill these in for you.
 
-**The body** carries data, for requests that send some. A `GET` usually has no body: everything it needs is in the URL. A `POST` that creates a portfolio would carry its name and strategy in the body. Bodies become important next session.
+**The body** carries data, for requests that send some. A `GET` usually has no body: everything it needs is in the URL. A `POST` that creates a portfolio would carry its name and strategy in the body. Bodies become important once the tracker is a web service that accepts requests like that.
 
 ## 4. The plate: an HTTP response
 
@@ -147,7 +139,7 @@ Programs that talk over the web need a shared format for data, not just for tick
 
 JSON has objects (`{...}`, like a Python dictionary), arrays (`[...]`, like a list), strings, numbers, `true`/`false` and `null`. When Python reads JSON, those become `dict`, `list`, `str`, `int` or `float`, `True`/`False` and `None`.
 
-Two points matter. First, JSON is **text**. What travels over the network is characters, not Python objects; the receiving side has to *parse* the text to turn it back into a dictionary. Second, a JSON number with a decimal point becomes a Python `float`, and you know from earlier this semester that money must never be a `float`. Watch where numbers come from. (In the example above, the price arrives as the text `"244.5300"`, which turns into an exact `Decimal` cleanly. Part B uses that.)
+Two points matter. First, JSON is **text**. What travels over the network is characters, not Python objects; the receiving side has to *parse* the text to turn it back into a dictionary. Second, a JSON number with a decimal point becomes a Python `float`, and you already know that money must never be a `float`. Watch where numbers come from. (In the example above, the price arrives as the text `"244.5300"`, which turns into an exact `Decimal` cleanly. Part B uses that.)
 
 ## 6. Every order stands on its own
 
@@ -161,7 +153,7 @@ Statelessness is a deliberate design choice. A busy service runs many copies of 
 
 **API** stands for Application Programming Interface: the set of requests a service accepts, what each one needs, what it returns, and what errors it can give. It's the menu. When a company publishes an API, it is making a promise: send this, and you'll get that.
 
-You've met this idea twice already. In the OOP sessions, **encapsulation** meant hiding an object's insides behind methods, and **abstraction** meant using something through what it does, not how it does it. An API is the same idea between programs on different machines, owned by different companies. You don't see the supplier's warehouse, only its order form.
+You've met this idea twice already. In object-oriented programming, **encapsulation** meant hiding an object's insides behind methods, and **abstraction** meant using something through what it does, not how it does it. An API is the same idea between programs on different machines, owned by different companies. You don't see the supplier's warehouse, only its order form.
 
 And earlier you saw what happens when you assume a contract instead of reading it: two NPV functions that both take a list of cash flows, one treating the first one as today and the other as one period from now. APIs have the same trap. Their documentation is the contract, and it is the first thing to read before you write any code against them.
 
@@ -212,13 +204,13 @@ A browser is an HTTP client. Paste the URL from section 3 into the address bar a
 
 To see the parts of the exchange, open the browser's developer tools (right-click the page, choose **Inspect**, then the **Network** tab) and reload. Click the request to see its method, the full URL, the status code (`200`), and the response headers, including `Content-Type: application/json`.
 
-The browser can only easily send `GET` requests from the address bar. For other methods, next session introduces a tool built for the job.
+The browser can only easily send `GET` requests from the address bar. For other methods, you'll use a tool built for the job later in the course.
 
 ## 11. API keys: your account number with the supplier
 
 The `apikey` parameter is how Alpha Vantage knows who's asking. A key identifies your account, so the vendor can count your requests, apply your plan's limits, and cut off abuse. You get a free key from Alpha Vantage's website by entering an email address.
 
-Treat the key like a card number. Anyone who has it can use your account, and your limit, as if they were you. That means it never goes in your code. Your assignments are submitted as GitHub pull requests, and anything in a commit can be read by anyone with access to the repository, and stays in its history even after you delete it. Automated bots scan public repositories for leaked keys within minutes.
+Treat the key like a card number. Anyone who has it can use your account, and your limit, as if they were you. That means it never goes in your code. Anything in a commit can be read by anyone with access to the repository, and stays in its history even after you delete it. Automated bots scan public repositories for leaked keys within minutes.
 
 You already know the pattern from the database password. Secrets go in a `.env` file in the project folder:
 
@@ -279,7 +271,7 @@ Decimal('244.5300')
 
 The free tier comes with limits. At the time of writing, Alpha Vantage allows about **25 requests a day and 5 a minute** per free key; check its website for the current terms. Over the limit, it refuses your requests until the period resets.
 
-Twenty-five a day is tight once you count how the tracker uses prices. Every buy needs one price. A portfolio summary needs one price **per asset in the portfolio**, every time it's shown: a portfolio of four stocks costs four requests just to look at. Two habits follow. Don't spend a request on something you'll refuse anyway: check the cheap things first (does the portfolio exist, is the quantity positive) and fetch the price last. And remember that limits are part of an API's contract, just like its fields. Next session we'll add a cache, so the tracker remembers recent prices instead of asking for the same one twice.
+Twenty-five a day is tight once you count how the tracker uses prices. Every buy needs one price. A portfolio summary needs one price **per asset in the portfolio**, every time it's shown: a portfolio of four stocks costs four requests just to look at. Two habits follow. Don't spend a request on something you'll refuse anyway: check the cheap things first (does the portfolio exist, is the quantity positive) and fetch the price last. And remember that limits are part of an API's contract, just like its fields. Later in the course we'll add a cache, so the tracker remembers recent prices instead of asking for the same one twice.
 
 ## 14. When the order doesn't arrive
 
@@ -302,7 +294,7 @@ The last row is the dangerous one. Over the daily limit, with a bad key, or for 
 
 There's no `"Global Quote"` in it. Code that only checks the status code and then reads `data["Global Quote"]["05. price"]` crashes with a `KeyError`. A status code tells you the waiter came back; it doesn't promise the right dish is on the plate. Check the contents.
 
-All of these failures mean the same thing to the rest of the tracker: *no price right now*. So the module that talks to Alpha Vantage turns every one of them into one exception of our own, using the error hierarchy from earlier in the semester:
+All of these failures mean the same thing to the rest of the tracker: *no price right now*. So the module that talks to Alpha Vantage turns every one of them into one exception of our own, using the tracker's existing error hierarchy:
 
 ```python
 # portfolio_tracker/errors.py
@@ -382,7 +374,7 @@ def get_price(ticker):
     return alpha_vantage.fetch_price(ticker)
 ```
 
-It looks too thin to be worth having. Its value is that it's the only door. The buy code and the holdings code ask the price service, and nothing else in the tracker knows Alpha Vantage exists. If the tracker changes vendors, one module changes. When we add a cache next session, it goes here, and every caller benefits without changing. And a test can replace this one function with a stand-in price, as you did last week.
+It looks too thin to be worth having. Its value is that it's the only door. The buy code and the holdings code ask the price service, and nothing else in the tracker knows Alpha Vantage exists. If the tracker changes vendors, one module changes. When we add a cache later, it goes here, and every caller benefits without changing. And a test can replace this one function with a stand-in price, the same way your automated tests replace the price source with a stand-in.
 
 This is the second time the tracker has swapped out a piece behind a stable boundary. The first was storage: the services kept calling the same functions while the data moved from memory into a database. Now the services keep calling `get_price` while prices move from the keyboard to the market.
 
@@ -442,7 +434,7 @@ def price_or_none(ticker):
         return None
 ```
 
-The holdings calculation calls `price_or_none(ticker)` for each holding. The holding class already handled a missing price (`None`) earlier in the semester: its market value and gain are `None`, the table shows "n/a", and the totals leave that row out with a note.
+The holdings calculation calls `price_or_none(ticker)` for each holding. The holding class already handles a missing price (`None`): its market value and gain are `None`, the table shows "n/a", and the totals leave that row out with a note.
 
 The two callers react to the same failure differently, on purpose:
 
