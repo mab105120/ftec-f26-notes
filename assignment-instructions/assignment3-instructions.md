@@ -81,7 +81,6 @@ Most of the grade comes from this section. Each practice below was covered in cl
 - All price requests go through one part of your code: one door to the supplier. Nothing else calls Alpha Vantage.
 - Every request to the supplier has a timeout.
 - Every way a price request can fail becomes one business error of your own. That includes a `200` response whose body doesn't contain a price. Your API answers that error with a status code that tells the client the problem isn't theirs.
-- Prices are cached in that one place, for the length of time you chose. Failures are never cached.
 - The API key lives in `.env`, which is **not committed**, next to your database settings. Update your example settings file to include it, with a placeholder value. The key never appears in your code or your logs.
 
 **Logging**
@@ -114,6 +113,15 @@ Most of the grade comes from this section. Each practice below was covered in cl
 
 The new interface doesn't excuse a regression in any of these.
 
+## Bonus: a price cache (up to 5 extra points)
+
+A cache is optional. Every summary and every trade costs a request against Alpha Vantage's small daily limit. For extra points, cache prices so that a ticker fetched a few minutes ago isn't fetched again. To earn the bonus:
+
+- The cache lives in your one door to the supplier, so every part of the app benefits from it and nothing else changes.
+- How long a price stays cached is a named setting in your code, with a comment explaining the trade-off you chose between fresh prices and saved requests.
+- Failures are never cached: after a failed fetch, the next request tries the supplier again.
+- Your tests stay independent. A price cached in one test never affects another, and your tests still pass in any order.
+
 ## Submission
 
 1. Merge your Assignment 2 pull request into `main` first, so this pull request shows only the Assignment 3 changes.
@@ -127,15 +135,17 @@ The new interface doesn't excuse a regression in any of these.
 | --- | --- | --- |
 | Features and the API contract | 25% | Every feature works through the API, rules are enforced, and the calculations are correct; nouns-and-verbs URLs, stateless requests, money as text, consistent status codes and error shape |
 | Structure, validation, and error handling | 25% | A separate web area with blueprints and an app factory; no rules in routes; every body validated by pydantic; errors raised in the core and turned into status codes in one place; no internals leaked |
-| Live prices and configuration | 10% | One door to the supplier, timeouts, every failure (including the 200 with bad news) handled, a cache, the key kept out of the code |
+| Live prices and configuration | 10% | One door to the supplier, timeouts, every failure (including the 200 with bad news) handled, the key kept out of the code |
 | Automated tests | 30% | API tests for every endpoint's success and refusals, checking status and body and that refusals change nothing; the price source replaced and no real database; updated service tests still pass; tests catch deliberately broken code |
-| Readability, setup, Git, and README | 10% | Earlier practices kept; meaningful commit history and PR description; a clear API reference; decisions justified; a clear account of how your tests work |
+| Readability, setup, and Git | 10% | Earlier practices kept; meaningful commit history and PR description |
+
+**Bonus:** a price cache that meets the requirements in the bonus section above earns up to 5 extra points on this assignment.
 
 **Late work:** there is no grace period. Work submitted up to two weeks after the deadline loses 20%; work submitted later than that loses 30%.
 
 ## Out of scope
 
-There is no web page or other user interface; a client like Postman is enough to try your API. There is no authentication, no multiple users, and no deployment: the server runs on your own machine only. There are no new features beyond those listed above: no account-wide overview and no trade-history endpoint. You don't need to test the command-line interface (if you keep it), and your tests don't need to run against MySQL or the real Alpha Vantage. When the market is closed, the latest price Alpha Vantage gives is the trade price; you don't need to queue orders. As before, there are no withdrawals, fees, dividends, short selling, or multiple currencies.
+There is no web page or other user interface; a client like Postman is enough to try your API. There is no authentication, no multiple users, and no deployment: the server runs on your own machine only. There are no new features beyond those listed above: no account-wide overview and no trade-history endpoint. You don't need to keep the command-line interface, or test it if you do, and your tests don't need to run against MySQL or the real Alpha Vantage. When the market is closed, the latest price Alpha Vantage gives is the trade price; you don't need to queue orders. As before, there are no withdrawals, fees, dividends, short selling, or multiple currencies.
 
 ## AI and collaboration
 
